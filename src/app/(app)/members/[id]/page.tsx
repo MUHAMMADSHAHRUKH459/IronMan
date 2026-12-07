@@ -87,10 +87,10 @@ export default async function MemberProfilePage({
   const diff = daysBetween(getToday(), parseDate(member.paid_until));
   const feeNote =
     status === "expired"
-      ? `Fee overdue by ${Math.abs(diff)} ${Math.abs(diff) === 1 ? "day" : "days"}`
+      ? `${Math.abs(diff)} din se fee due hai`
       : diff === 0
-        ? "Fee is due today"
-        : `Fee paid until ${diff} ${diff === 1 ? "day" : "days"} from now`;
+        ? "Fee aaj due hai"
+        : `${diff} din tak fee ada hai`;
 
   return (
     <>
@@ -119,6 +119,9 @@ export default async function MemberProfilePage({
           <Link href={`/fees/new?member=${member.id}`} className={buttonClasses()}>
             Receive fee
           </Link>
+          <Link href={`/members/${member.id}/edit`} className={buttonClasses({ variant: "secondary" })}>
+            Edit
+          </Link>
         </div>
         {member.phone && (
           <div className="flex gap-2">
@@ -144,7 +147,7 @@ export default async function MemberProfilePage({
         <Card>
           <h2 className="font-semibold">Details</h2>
           <dl className="mt-2 divide-y">
-            <Detail label="Father's name">{member.father_name || "—"}</Detail>
+            <Detail label="Walid ka naam">{member.father_name || "—"}</Detail>
             <Detail label="Phone">{member.phone || "—"}</Detail>
             <Detail label="Join date">{formatDate(member.join_date)}</Detail>
             <Detail label="Plan">
@@ -157,18 +160,18 @@ export default async function MemberProfilePage({
         <Card>
           <h2 className="font-semibold">Fee</h2>
           <dl className="mt-2 divide-y">
-            <Detail label="Monthly fee">
+            <Detail label="Mahine ki fee">
               {formatPKR(monthly + (member.has_pt ? ptFee : 0))}
             </Detail>
-            <Detail label="Fee paid until">{formatDate(member.paid_until)}</Detail>
-            <Detail label="Status">{feeNote}</Detail>
+            <Detail label="Fee ada hai tak">{formatDate(member.paid_until)}</Detail>
+            <Detail label="Halat">{feeNote}</Detail>
           </dl>
         </Card>
 
         <Card>
           <h2 className="font-semibold">Payment history</h2>
           {payments.length === 0 ? (
-            <p className="mt-3 text-sm text-muted-foreground">No payments yet.</p>
+            <p className="mt-3 text-sm text-muted-foreground">Abhi koi payment nahi.</p>
           ) : (
             <ul className="mt-2 divide-y">
               {payments.map((p) => (
@@ -184,7 +187,7 @@ export default async function MemberProfilePage({
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {formatDate(p.paid_at)} · {methodLabel[p.method]}
-                      {p.months_covered > 1 ? ` · ${p.months_covered} months` : ""}
+                      {p.months_covered > 1 ? ` · ${p.months_covered} mahine` : ""}
                     </p>
                   </div>
                   <span
@@ -205,7 +208,7 @@ export default async function MemberProfilePage({
         <Card>
           <h2 className="font-semibold">Recent attendance</h2>
           {attendance.length === 0 ? (
-            <p className="mt-3 text-sm text-muted-foreground">No attendance records yet.</p>
+            <p className="mt-3 text-sm text-muted-foreground">Abhi koi attendance nahi.</p>
           ) : (
             <ul className="mt-2 divide-y">
               {attendance.map((a) => (

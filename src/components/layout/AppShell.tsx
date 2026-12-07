@@ -1,4 +1,5 @@
-import { Dumbbell } from "lucide-react";
+import { Dumbbell, Settings } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import LogoutButton from "./LogoutButton";
 import { BottomNav, SidebarNav } from "./Navigation";
@@ -42,7 +43,7 @@ export default function AppShell({
         </div>
 
         <div className="mt-6 flex-1">
-          <SidebarNav />
+          <SidebarNav role={role} />
         </div>
 
         <div className="flex items-center gap-3 rounded-xl bg-muted p-3">
@@ -62,6 +63,11 @@ export default function AppShell({
       <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b bg-card/90 px-4 backdrop-blur md:hidden print:hidden">
         <Brand gymName={gymName} />
         <div className="flex items-center">
+          {role === "owner" && (
+            <Link href="/settings" aria-label="Settings" className="flex size-10 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted">
+              <Settings className="size-5" />
+            </Link>
+          )}
           <ThemeToggle />
           <LogoutButton />
         </div>
@@ -73,7 +79,7 @@ export default function AppShell({
         </div>
       </main>
 
-      <BottomNav />
+      <BottomNav role={role} />
     </div>
   );
 }

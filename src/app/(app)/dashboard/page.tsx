@@ -1,87 +1,209 @@
-import { CalendarCheck, TrendingUp, UserCheck, Wallet } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import {
+  CalendarCheck,
+  Receipt,
+  TrendingUp,
+  UserCheck,
+  UserPlus,
+  Users,
+  Wallet,
+} from "lucide-react";
+import Link from "next/link";
+import TrendChart from "@/components/dashboard/TrendChart";
+import { StatusBadge } from "@/components/members/StatusBadge";
+import { buttonClasses } from "@/components/ui/Button";
 import { Card, StatCard } from "@/components/ui/Card";
-import { Input } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { getMemberStatus } from "@/lib/fee";
+import { createClient } from "@/lib/supabase/server";
+import { addDaysISO, formatDate, formatPKR, todayISO } from "@/lib/utils";
+import type { DashboardStats, MemberRow, MonthlyRow } from "@/types/db";
 
-// Temporary design preview. The real dashboard will be added in the next step.
-export default function DashboardPage() {
+type ListMember = Pick<MemberRow, "id" | "name" | "member_code" | "paid_until">;
+
+function signedPKR(n: number) {
+  return n < 0 ? `-${formatPKR(Math.abs(n))}` : formatPKR(n);
+}
+
+function MemberList({ title, members, empty }: { title: string; members: ListMember[]; empty: string }) {
+  return (
+    <Card className="p-0">
+      <h2 className="px-5 pt-5 font-semibold">{title}</h2>
+      {members.length === 0 ? (
+        <p className="px-5 pb-5 pt-3 text-sm text-muted-foreground">{empty}</p>
+      ) : (
+        <ul className="mt-2 divide-y">
+          {members.map((m) => (
+            <li key={m.id} className="flex items-center gap-3 px-5 py-3">
+              <Link href={`/members/${m.id}`} className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">{m.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {m.member_code} · {formatDate(m.paid_until)}
+                </p>
+              </Link>
+              <StatusBadge status={getMemberStatus(m.paid_until)} />
+              <Link href={`/fees/new?member=${m.id}`} className={buttonClasses({ variant: "secondary", className: "h-8 px-3 text-xs" })}>
+                Receive fee
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+export default async function DashboardPage() {
+  const supabase = await createClient();
+  const today = todayISO();
+  const soon = addDaysISO(today, 3);
+
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims.sub;
+
+  const [meRes, statsRes, dueRes, expiredRes, todayRes] = await Promise.all([
+    userId
+      ? supabase.from("profiles").select("role").eq("id", userId).maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase.rpc("dashboard_stats"),
+    supabase
+      .from("members")
+      .select("id, name, member_code, paid_until")
+      .eq("is_archived", false)
+      .gte("paid_until", today)
+      .lte("paid_until", soon)
+      .order("paid_until")
+      .limit(8),
+    supabase
+      .from("members")
+      .select("id, name, member_code, paid_until")
+      .eq("is_archived", false)
+      .lt("paid_until", today)
+      .order("paid_until", { ascending: false })
+      .limit(8),
+    supabase
+      .from("members")
+      .select("id, name, member_code, paid_until", { count: "exact" })
+      .eq("is_archived", false)
+      .eq("paid_until", today)
+      .order("name")
+      .limit(20),
+  ]);
+
+  const isOwner = (meRes.data as { role: string } | null)?.role === "owner";
+  const stats = (Array.isArray(statsRes.data) ? statsRes.data[0] : statsRes.data) as DashboardStats | null;
+
+  let monthly: MonthlyRow[] = [];
+  if (isOwner) {
+    const { data } = await supabase.rpc("monthly_summary", { p_months: 6 });
+    monthly = (data ?? []) as MonthlyRow[];
+  }
+
+  const s = stats;
+  const spending = (s?.out_month_expenses ?? 0) + (s?.out_month_salaries ?? 0);
+  const profit = (s?.out_month_collection ?? 0) - spending;
+
   return (
     <>
       <PageHeader
         title="Dashboard"
-        description="Design preview: these figures are sample data for now."
-        actions={<Button>New Member</Button>}
+        description={formatDate(today)}
+        actions={
+          <>
+            <Link href="/members/new" className={buttonClasses({ variant: "secondary" })}>
+              <UserPlus className="size-4" /> New Member
+            </Link>
+            <Link href="/fees/new" className={buttonClasses()}>
+              <Wallet className="size-4" /> Receive Fee
+            </Link>
+          </>
+        }
       />
+
+      {statsRes.error && (
+        <Card className="mb-4 text-sm text-danger">Could not load stats: {statsRes.error.message}</Card>
+      )}
 
       <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
         <StatCard
           label="Today's collection"
-          value="Rs 24,500"
-          hint="9 payments"
+          value={formatPKR(s?.out_today_collection ?? 0)}
+          hint={`${s?.out_today_payments ?? 0} payments`}
           icon={<Wallet className="size-5" />}
         />
         <StatCard
-          label="Active members"
-          value="1,248"
-          hint="Fee collected"
-          icon={<UserCheck className="size-5" />}
-        />
-        <StatCard
           label="Today's attendance"
-          value="212"
-          hint="Since morning"
+          value={String(s?.out_today_attendance ?? 0)}
+          hint="Members checked in"
           icon={<CalendarCheck className="size-5" />}
         />
         <StatCard
-          label="This month's profit"
-          value="Rs 1.2M"
-          hint="After expenses"
-          icon={<TrendingUp className="size-5" />}
+          label="Active members"
+          value={String(s?.out_active_members ?? 0)}
+          hint="Fee is paid up"
+          icon={<UserCheck className="size-5" />}
+        />
+        <StatCard
+          label="Fee due / expired"
+          value={`${s?.out_due_members ?? 0} / ${s?.out_expired_members ?? 0}`}
+          hint="Due in 3 days / already expired"
+          icon={<Users className="size-5" />}
         />
       </div>
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <Card className="space-y-4">
-          <h2 className="font-semibold">Member status</h2>
-          <div className="flex flex-wrap gap-2">
-            <Badge tone="success">Active</Badge>
-            <Badge tone="warning">Due</Badge>
-            <Badge tone="danger">Expired</Badge>
-            <Badge tone="primary">PT</Badge>
-            <Badge>Frozen</Badge>
+      {isOwner && (
+        <>
+          <div className="mt-3 grid grid-cols-2 gap-3 md:mt-4 md:gap-4 xl:grid-cols-4">
+            <StatCard
+              label="This month's collection"
+              value={formatPKR(s?.out_month_collection ?? 0)}
+              icon={<Wallet className="size-5" />}
+            />
+            <StatCard
+              label="Expenses + salaries"
+              value={formatPKR(spending)}
+              hint="This month"
+              icon={<Receipt className="size-5" />}
+            />
+            <StatCard
+              label="Net profit"
+              value={signedPKR(profit)}
+              hint="Collection minus expenses"
+              icon={<TrendingUp className="size-5" />}
+            />
+            <StatCard
+              label="New members"
+              value={String(s?.out_new_members ?? 0)}
+              hint="Joined this month"
+              icon={<UserPlus className="size-5" />}
+            />
           </div>
-          <div className="divide-y">
-            {[
-              ["Ahmed Raza", "IM-0001", "success", "Active"],
-              ["Hamza Sheikh", "IM-0002", "warning", "Due"],
-              ["Zain Malik", "IM-0003", "danger", "Expired"],
-            ].map(([name, code, tone, label]) => (
-              <div key={code} className="flex items-center justify-between py-3">
-                <div>
-                  <p className="text-sm font-medium">{name}</p>
-                  <p className="text-xs text-muted-foreground">{code}</p>
-                </div>
-                <Badge tone={tone as "success" | "warning" | "danger"}>
-                  {label}
-                </Badge>
-              </div>
-            ))}
-          </div>
-        </Card>
 
-        <Card className="space-y-4">
-          <h2 className="font-semibold">Buttons and form</h2>
-          <div className="flex flex-wrap gap-2">
-            <Button>Primary</Button>
-            <Button variant="secondary">Secondary</Button>
-            <Button variant="ghost">Ghost</Button>
-            <Button variant="danger">Delete</Button>
-          </div>
-          <Input label="Member name" placeholder="Enter name" />
-          <Input label="Phone" placeholder="03XX XXXXXXX" />
-        </Card>
+          <Card className="mt-6">
+            <h2 className="mb-4 font-semibold">Last 6 months</h2>
+            <TrendChart data={monthly} />
+          </Card>
+        </>
+      )}
+
+      <div className="mt-6">
+        <MemberList
+          title={`Fee due today (${todayRes.count ?? 0})`}
+          members={(todayRes.data ?? []) as ListMember[]}
+          empty="Nobody's fee is due today."
+        />
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <MemberList
+          title="Fee due in the next 3 days"
+          members={(dueRes.data ?? []) as ListMember[]}
+          empty="No fees are due soon."
+        />
+        <MemberList
+          title="Recently expired"
+          members={(expiredRes.data ?? []) as ListMember[]}
+          empty="No expired members."
+        />
       </div>
     </>
   );

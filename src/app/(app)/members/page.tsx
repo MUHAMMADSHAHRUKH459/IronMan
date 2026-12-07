@@ -14,7 +14,7 @@ import type { MemberRow } from "@/types/db";
 const PAGE_SIZE = 30;
 type StatusFilter = "all" | "active" | "due" | "expired";
 
-/** Remove characters that could break database filtering from the search text. */
+/** Search text se wo characters hata deta hai jo database filter ko kharab kar sakte hain. */
 function cleanQuery(value: string) {
   return value.replace(/[%,()*\\"]/g, " ").trim().slice(0, 50);
 }
@@ -82,7 +82,7 @@ export default async function MembersPage({
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const chips: { key: StatusFilter; label: string; count: number | null }[] = [
-    { key: "all", label: "All", count: allCount.count },
+    { key: "all", label: "Sab", count: allCount.count },
     { key: "active", label: "Active", count: activeCount.count },
     { key: "due", label: "Due", count: dueCount.count },
     { key: "expired", label: "Expired", count: expiredCount.count },
@@ -92,11 +92,11 @@ export default async function MembersPage({
     <>
       <PageHeader
         title="Members"
-        description={`Total ${allCount.count ?? 0} members`}
+        description={`Kul ${allCount.count ?? 0} members`}
         actions={
           <Link href="/members/new" className={buttonClasses()}>
             <UserPlus className="size-4" />
-            New Member
+            Naya Member
           </Link>
         }
       />
@@ -126,7 +126,7 @@ export default async function MembersPage({
 
       {list.error ? (
         <Card className="mt-4 text-sm text-danger">
-          Could not load members: {list.error.message}
+          Members load nahi hue: {list.error.message}
         </Card>
       ) : members.length === 0 ? (
         <Card className="mt-4 flex flex-col items-center gap-3 py-12 text-center">
@@ -135,19 +135,19 @@ export default async function MembersPage({
           </div>
           {q || status !== "all" ? (
             <>
-              <p className="font-semibold">No members found</p>
+              <p className="font-semibold">Koi member nahi mila</p>
               <p className="text-sm text-muted-foreground">
-                Try changing the search or filter.
+                Search ya filter badal kar dekhein.
               </p>
             </>
           ) : (
             <>
-              <p className="font-semibold">No members yet</p>
+              <p className="font-semibold">Abhi koi member nahi</p>
               <p className="text-sm text-muted-foreground">
-                Add the first member to get started.
+                Pehla member add karke shuru karein.
               </p>
               <Link href="/members/new" className={buttonClasses()}>
-                New Member
+                Naya Member
               </Link>
             </>
           )}
@@ -169,7 +169,7 @@ export default async function MembersPage({
                   {m.has_pt && <Badge tone="primary">PT</Badge>}
                 </div>
                 <p className="truncate text-xs text-muted-foreground">
-                  {m.member_code} · {m.phone ?? "No phone"}
+                  {m.member_code} · {m.phone ?? "phone nahi"}
                 </p>
               </div>
               <div className="flex shrink-0 flex-col items-end gap-1">
@@ -194,7 +194,7 @@ export default async function MembersPage({
                 href={buildHref({ q, status, page: page - 1 })}
                 className={buttonClasses({ variant: "secondary" })}
               >
-                <ChevronLeft className="size-4" /> Previous
+                <ChevronLeft className="size-4" /> Pichla
               </Link>
             )}
             {page < totalPages && (
@@ -202,7 +202,7 @@ export default async function MembersPage({
                 href={buildHref({ q, status, page: page + 1 })}
                 className={buttonClasses({ variant: "secondary" })}
               >
-                Next <ChevronRight className="size-4" />
+                Agla <ChevronRight className="size-4" />
               </Link>
             )}
           </div>

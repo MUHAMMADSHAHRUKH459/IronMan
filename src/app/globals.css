@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Dark mode: enabled by <html class="dark"> */
+/* Dark mode: <html class="dark"> se on hota hai */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ---------- Rang (Light) ---------- */
@@ -25,6 +25,8 @@
   --danger: #be123c;
   --danger-soft: #fdecf0;
   --ring: #6366f1;
+  --chart-1: #4f46e5;
+  --chart-2: #d97706;
 }
 
 /* ---------- Rang (Dark) ---------- */
@@ -49,6 +51,8 @@
   --danger: #fb7185;
   --danger-soft: #34141d;
   --ring: #818cf8;
+  --chart-1: #818cf8;
+  --chart-2: #d97706;
 }
 
 @theme inline {
@@ -71,6 +75,8 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
 }

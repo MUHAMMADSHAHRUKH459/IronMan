@@ -28,7 +28,7 @@ export default async function NewMemberPage() {
         <ArrowLeft className="size-4" /> Members
       </Link>
 
-      <PageHeader title="New Member" description="Enter the member details and save." />
+      <PageHeader title="New Member" description="Fill in the details and save." />
 
       <div className="max-w-2xl">
         <NewMemberForm

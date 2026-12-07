@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { navItems } from "./nav";
+import { itemsFor } from "./nav";
 
-/** Desktop: left sidebar links */
-export function SidebarNav() {
+/** Desktop: left sidebar ke links */
+export function SidebarNav({ role }: { role: string }) {
   const pathname = usePathname();
 
   return (
     <nav className="flex flex-col gap-1">
-      {navItems.map(({ href, label, icon: Icon }) => {
+      {itemsFor(role).map(({ href, label, icon: Icon }) => {
         const active = pathname.startsWith(href);
         return (
           <Link
@@ -33,14 +33,14 @@ export function SidebarNav() {
   );
 }
 
-/** Mobile: bottom navigation bar */
-export function BottomNav() {
+/** Mobile: neeche wali navigation bar */
+export function BottomNav({ role }: { role: string }) {
   const pathname = usePathname();
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden print:hidden">
-      <ul className="grid grid-cols-6">
-        {navItems.map(({ href, label, icon: Icon }) => {
+      <ul className="grid" style={{ gridTemplateColumns: `repeat(${itemsFor(role, true).length}, minmax(0, 1fr))` }}>
+        {itemsFor(role, true).map(({ href, label, icon: Icon }) => {
           const active = pathname.startsWith(href);
           return (
             <li key={href}>

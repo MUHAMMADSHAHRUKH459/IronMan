@@ -1,4 +1,4 @@
-// Supabase database rows (column names match the tables)
+// Supabase database ki rows (column ke naam wahi jo tables mein hain)
 
 export interface MemberRow {
   id: string;
@@ -29,6 +29,49 @@ export interface PickerMember {
   phone: string | null;
   paid_until: string;
   has_pt: boolean;
+}
+
+export interface DashboardStats {
+  out_today_collection: number;
+  out_today_payments: number;
+  out_month_collection: number;
+  out_month_expenses: number;
+  out_month_salaries: number;
+  out_active_members: number;
+  out_due_members: number;
+  out_expired_members: number;
+  out_today_attendance: number;
+  out_new_members: number;
+}
+
+export interface MonthlyRow {
+  out_month: string;
+  out_collection: number;
+  out_spending: number;
+}
+
+export interface ExpenseRow {
+  id: string;
+  category: string;
+  amount: number;
+  description: string | null;
+  expense_date: string;
+}
+
+export interface StaffRow {
+  id: string;
+  name: string;
+  phone: string | null;
+  role: "trainer" | "reception" | "cleaner" | "other";
+  join_date: string;
+  is_active: boolean;
+}
+
+export interface SalaryRow {
+  id: string;
+  month: string;
+  amount: number;
+  paid_at: string;
 }
 
 export interface AttendanceToday {

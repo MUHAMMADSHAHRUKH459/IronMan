@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { createMember, type FormState } from "@/app/(app)/members/actions";
+import { createMember, updateMember, type FormState } from "@/app/(app)/members/actions";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -14,6 +14,15 @@ interface NewMemberFormProps {
   monthlyFee: number;
   ptFee: number;
   trainers: { id: string; name: string }[];
+  initial?: {
+    id: string;
+    name: string;
+    father_name: string | null;
+    phone: string | null;
+    join_date: string;
+    has_pt: boolean;
+    trainer_id: string | null;
+  };
 }
 
 const initialState: FormState = { error: null };
@@ -23,23 +32,26 @@ export default function NewMemberForm({
   monthlyFee,
   ptFee,
   trainers,
+  initial,
 }: NewMemberFormProps) {
-  const [state, formAction, pending] = useActionState(createMember, initialState);
-  const [hasPT, setHasPT] = useState(false);
+  const [state, formAction, pending] = useActionState(initial ? updateMember : createMember, initialState);
+  const [hasPT, setHasPT] = useState(initial?.has_pt ?? false);
 
   return (
     <form action={formAction} className="space-y-4">
+      {initial && <input type="hidden" name="id" value={initial.id} />}
       <Card className="space-y-4">
         <h2 className="font-semibold">Member details</h2>
         <div className="grid gap-4 md:grid-cols-2">
-          <Input label="Name" name="name" required placeholder="Member's full name" />
-          <Input label="Father's name" name="father_name" placeholder="Father's name" />
+          <Input label="Name" name="name" required defaultValue={initial?.name} placeholder="Full name" />
+          <Input label="Father name" name="father_name" defaultValue={initial?.father_name ?? ""} placeholder="Father name" />
           <Input
             label="Phone number"
             name="phone"
             type="tel"
             inputMode="numeric"
             required
+            defaultValue={initial?.phone ?? ""}
             placeholder="03001234567"
           />
           <Input
@@ -47,7 +59,8 @@ export default function NewMemberForm({
             name="join_date"
             type="date"
             required
-            defaultValue={today}
+            disabled={!!initial}
+            defaultValue={initial?.join_date ?? today}
           />
         </div>
       </Card>
@@ -66,17 +79,17 @@ export default function NewMemberForm({
           <span className="text-sm">
             <span className="font-medium">Personal Training (PT)</span>
             <span className="block text-muted-foreground">
-              Plus {formatPKR(ptFee)} per month in addition to the gym fee
+              Extra {formatPKR(ptFee)} per month on top of the gym fee
             </span>
           </span>
         </label>
 
         {hasPT && (
-          <Select label="Trainer" name="trainer_id" defaultValue="">
+          <Select label="Trainer" name="trainer_id" defaultValue={initial?.trainer_id ?? ""}>
             <option value="">
               {trainers.length > 0
-                ? "Select a trainer (you can add this later)"
-                : "No trainer available (add one in Staff)"}
+                ? "Select a trainer (can be set later)"
+                : "No trainers yet (add one in Staff)"}
             </option>
             {trainers.map((t) => (
               <option key={t.id} value={t.id}>
@@ -101,11 +114,11 @@ export default function NewMemberForm({
       )}
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Link href="/members" className={buttonClasses({ variant: "secondary", size: "lg" })}>
+        <Link href={initial ? `/members/${initial.id}` : "/members"} className={buttonClasses({ variant: "secondary", size: "lg" })}>
           Cancel
         </Link>
         <Button type="submit" size="lg" disabled={pending}>
-          {pending ? "Saving..." : "Save Member"}
+          {pending ? "Saving..." : initial ? "Save changes" : "Save member"}
         </Button>
       </div>
     </form>

@@ -18,12 +18,12 @@ export async function createMember(
   const hasPT = formData.get("has_pt") === "on";
   const trainerId = String(formData.get("trainer_id") ?? "");
 
-  if (name.length < 2) return { error: "Enter the member name." };
+  if (name.length < 2) return { error: "Enter the member's name." };
   if (phone.length < 10 || phone.length > 13) {
-    return { error: "Enter a valid phone number (for example, 03001234567)." };
+    return { error: "Enter a valid phone number (e.g. 03001234567)." };
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(joinDate)) {
-    return { error: "The join date is invalid." };
+    return { error: "Join date is not valid." };
   }
 
   const supabase = await createClient();
@@ -34,7 +34,7 @@ export async function createMember(
       father_name: fatherName || null,
       phone,
       join_date: joinDate,
-      paid_until: joinDate, // no fee has been paid yet
+      paid_until: joinDate, // no fee paid yet
       has_pt: hasPT,
       trainer_id: hasPT && trainerId ? trainerId : null,
     })
@@ -43,11 +43,49 @@ export async function createMember(
 
   if (error || !data) {
     if (error?.code === "42501") {
-      return { error: "Your role does not allow you to add members." };
+      return { error: "Your role cannot add members." };
     }
-    return { error: `The member could not be saved. ${error?.message ?? ""}`.trim() };
+    return { error: `Could not save member. ${error?.message ?? ""}`.trim() };
   }
 
   revalidatePath("/members");
   redirect(`/members/${data.id}`);
+}
+
+export async function updateMember(
+  _prev: FormState,
+  formData: FormData
+): Promise<FormState> {
+  const id = String(formData.get("id") ?? "");
+  const name = String(formData.get("name") ?? "").trim();
+  const fatherName = String(formData.get("father_name") ?? "").trim();
+  const phone = String(formData.get("phone") ?? "").replace(/\D/g, "");
+  const hasPT = formData.get("has_pt") === "on";
+  const trainerId = String(formData.get("trainer_id") ?? "");
+
+  if (!id) return { error: "Member not found." };
+  if (name.length < 2) return { error: "Enter the member's name." };
+  if (phone.length < 10 || phone.length > 13) {
+    return { error: "Enter a valid phone number (e.g. 03001234567)." };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("members")
+    .update({
+      name,
+      father_name: fatherName || null,
+      phone,
+      has_pt: hasPT,
+      trainer_id: hasPT && trainerId ? trainerId : null,
+    })
+    .eq("id", id)
+    .select("id");
+
+  if (error) return { error: `Could not save changes. ${error.message}` };
+  if (!data?.length) return { error: "You are not allowed to edit this member." };
+
+  revalidatePath("/members");
+  revalidatePath(`/members/${id}`);
+  redirect(`/members/${id}`);
 }

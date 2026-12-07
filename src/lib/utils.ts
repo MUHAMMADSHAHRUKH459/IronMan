@@ -16,23 +16,23 @@ export function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-/** Today's date ("YYYY-MM-DD") in the gym timezone (Pakistan). The date stays the same regardless of server location. */
+/** Aaj ki tareekh ("YYYY-MM-DD") gym ke timezone (Pakistan) ke hisab se. Server kahin bhi ho, din wahi rahega. */
 export function todayISO(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: GYM_TIMEZONE });
 }
 
-/** Today's date as a Date object (at the start of the day). */
+/** Aaj ki tareekh Date ki shakal mein (din ki shuruaat). */
 export function getToday(): Date {
   return parseDate(todayISO());
 }
 
-/** Add or subtract days from a date. */
+/** Kisi tareekh mein din jorna ya ghatana. */
 export function addDaysISO(iso: string, days: number): string {
   const d = parseDate(iso);
   return toISODate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days));
 }
 
-/** Add months from the join date. If joining on the 31st and a later month has only 30 days, use that month's final day. */
+/** Join date ke din se months aage jata hai. 31 ko join hua aur month mein 31 nahi, to mahine ka aakhri din. */
 export function addMonthsClamped(date: Date, months: number): Date {
   const day = date.getDate();
   const result = new Date(date.getFullYear(), date.getMonth() + months, 1);
@@ -45,7 +45,7 @@ export function addMonthsClamped(date: Date, months: number): Date {
   return result;
 }
 
-/** Count the days from the first date to the second. Return a negative value if the second date is earlier. */
+/** from se to tak kitne din. to pehle ho to negative. */
 export function daysBetween(from: Date, to: Date): number {
   const ms = startOfDay(to).getTime() - startOfDay(from).getTime();
   return Math.round(ms / 86400000);
@@ -63,7 +63,7 @@ export function formatDate(iso: string): string {
   });
 }
 
-/** Format date and time values, such as attendance records: "03 Dec, 06:10 am". */
+/** Time wali cheezon ke liye (jaise attendance): "03 Dec, 06:10 am" */
 export function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("en-GB", {
     timeZone: GYM_TIMEZONE,
@@ -73,6 +73,23 @@ export function formatDateTime(iso: string): string {
     minute: "2-digit",
     hour12: true,
   });
+}
+
+/** 1250000 -> "1.25M", 85000 -> "85k" (for chart axes) */
+export function formatCompact(n: number): string {
+  if (n >= 1_000_000) return `${+(n / 1_000_000).toFixed(2)}M`;
+  if (n >= 1_000) return `${+(n / 1_000).toFixed(1)}k`;
+  return String(n);
+}
+
+/** "2026-12-01" -> "Dec" */
+export function formatMonthShort(iso: string): string {
+  return parseDate(iso).toLocaleDateString("en-GB", { month: "short" });
+}
+
+/** "2026-12" -> "December 2026" */
+export function formatMonthLong(ym: string): string {
+  return parseDate(`${ym}-01`).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 }
 
 /** Time only, in the gym timezone: "06:10 am" */
@@ -89,6 +106,7 @@ export function formatTime(iso: string): string {
 export function whatsappLink(phone: string, text?: string): string {
   const digits = phone.replace(/\D/g, "");
   const international = digits.startsWith("0") ? "92" + digits.slice(1) : digits;
-  const base = `https://wa.me/${international}`;
-  return text ? `${base}?text=${encodeURIComponent(text)}` : base;
+  const params = new URLSearchParams({ phone: international });
+  if (text) params.set("text", text);
+  return `https://api.whatsapp.com/send?${params.toString()}`;
 }
