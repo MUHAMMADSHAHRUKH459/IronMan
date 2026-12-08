@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { createMember, updateMember, type FormState } from "@/app/(app)/members/actions";
+import PhotoInput from "@/components/members/PhotoInput";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
@@ -14,6 +15,7 @@ interface NewMemberFormProps {
   monthlyFee: number;
   ptFee: number;
   trainers: { id: string; name: string }[];
+  photoUrl?: string | null;
   initial?: {
     id: string;
     name: string;
@@ -33,6 +35,7 @@ export default function NewMemberForm({
   ptFee,
   trainers,
   initial,
+  photoUrl,
 }: NewMemberFormProps) {
   const [state, formAction, pending] = useActionState(initial ? updateMember : createMember, initialState);
   const [hasPT, setHasPT] = useState(initial?.has_pt ?? false);
@@ -42,6 +45,7 @@ export default function NewMemberForm({
       {initial && <input type="hidden" name="id" value={initial.id} />}
       <Card className="space-y-4">
         <h2 className="font-semibold">Member details</h2>
+        <PhotoInput name="photo" currentUrl={photoUrl} />
         <div className="grid gap-4 md:grid-cols-2">
           <Input label="Name" name="name" required defaultValue={initial?.name} placeholder="Full name" />
           <Input label="Father name" name="father_name" defaultValue={initial?.father_name ?? ""} placeholder="Father name" />

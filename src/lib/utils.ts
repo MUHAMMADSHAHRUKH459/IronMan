@@ -18,7 +18,8 @@ export function startOfDay(date: Date): Date {
 
 /** Aaj ki tareekh ("YYYY-MM-DD") gym ke timezone (Pakistan) ke hisab se. Server kahin bhi ho, din wahi rahega. */
 export function todayISO(): string {
-  return new Date().toLocaleDateString("en-CA", { timeZone: GYM_TIMEZONE });
+  const pakistanOffsetMs = 5 * 60 * 60 * 1000;
+  return new Date(Date.now() + pakistanOffsetMs).toISOString().slice(0, 10);
 }
 
 /** Aaj ki tareekh Date ki shakal mein (din ki shuruaat). */

@@ -2,6 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { applyPhotoChange } from "@/lib/member-photo";
+import { getMyRole } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import { todayISO } from "@/lib/utils";
 
@@ -48,6 +50,8 @@ export async function createMember(
     return { error: `Could not save member. ${error?.message ?? ""}`.trim() };
   }
 
+  await applyPhotoChange(supabase, data.id, formData); // a failed photo never blocks saving the member
+
   revalidatePath("/members");
   redirect(`/members/${data.id}`);
 }
@@ -85,7 +89,29 @@ export async function updateMember(
   if (error) return { error: `Could not save changes. ${error.message}` };
   if (!data?.length) return { error: "You are not allowed to edit this member." };
 
+  const photoError = await applyPhotoChange(supabase, id, formData);
+  if (photoError) return { error: `Details saved, but the photo failed: ${photoError}` };
+
   revalidatePath("/members");
   revalidatePath(`/members/${id}`);
   redirect(`/members/${id}`);
+}
+
+export async function deleteMember(id: string): Promise<{ error: string | null }> {
+  if ((await getMyRole()) !== "owner") return { error: "Only the owner can delete members." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("members")
+    .update({ is_archived: true })
+    .eq("id", id)
+    .select("id");
+
+  if (error) return { error: error.message };
+  if (!data?.length) return { error: "Member not found." };
+
+  revalidatePath("/members");
+  revalidatePath("/dashboard");
+  revalidatePath("/reminders");
+  redirect("/members");
 }

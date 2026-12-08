@@ -2,12 +2,16 @@ import { ArrowLeft, MessageCircle, Phone } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import MemberAvatar from "@/components/members/MemberAvatar";
+import DeleteMember from "@/components/members/DeleteMember";
 import { StatusBadge } from "@/components/members/StatusBadge";
 import { Badge } from "@/components/ui/Badge";
 import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { GYM_FEE, PT_FEE } from "@/lib/constants";
 import { getMemberStatus } from "@/lib/fee";
+import { photoUrl } from "@/lib/member-photo";
+import { getMyRole } from "@/lib/role";
 import { createClient } from "@/lib/supabase/server";
 import {
   daysBetween,
@@ -50,12 +54,14 @@ export default async function MemberProfilePage({
 
   const { data: memberData } = await supabase
     .from("members")
-    .select("id, member_code, name, father_name, phone, join_date, paid_until, has_pt, trainer_id")
+    .select("id, member_code, name, father_name, phone, join_date, paid_until, has_pt, trainer_id, is_archived, photo_url")
     .eq("id", id)
     .maybeSingle();
 
   if (!memberData) notFound();
-  const member = memberData as MemberRow;
+  const member = memberData as MemberRow & { is_archived: boolean; photo_url: string | null };
+  const isOwner = (await getMyRole()) === "owner";
+  const avatarUrl = await photoUrl(supabase, member.photo_url);
 
   const [trainerRes, gymRes, paymentsRes, attendanceRes] = await Promise.all([
     member.trainer_id
@@ -87,10 +93,10 @@ export default async function MemberProfilePage({
   const diff = daysBetween(getToday(), parseDate(member.paid_until));
   const feeNote =
     status === "expired"
-      ? `${Math.abs(diff)} din se fee due hai`
+      ? `Fee overdue by ${Math.abs(diff)} day${Math.abs(diff) === 1 ? "" : "s"}`
       : diff === 0
-        ? "Fee aaj due hai"
-        : `${diff} din tak fee ada hai`;
+        ? "Fee is due today"
+        : `Fee paid for ${diff} more day${diff === 1 ? "" : "s"}`;
 
   return (
     <>
@@ -101,10 +107,14 @@ export default async function MemberProfilePage({
         <ArrowLeft className="size-4" /> Members
       </Link>
 
+      {member.is_archived && (
+        <p className="mb-4 rounded-xl bg-warning-soft px-4 py-3 text-sm text-warning">
+          This member was deleted. Their payment history is kept for the records.
+        </p>
+      )}
+
       <Card className="flex flex-wrap items-center gap-4">
-        <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-xl font-bold text-primary-foreground">
-          {member.name.trim().charAt(0).toUpperCase()}
-        </div>
+        <MemberAvatar name={member.name} url={avatarUrl} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-bold tracking-tight">{member.name}</h1>
@@ -122,6 +132,7 @@ export default async function MemberProfilePage({
           <Link href={`/members/${member.id}/edit`} className={buttonClasses({ variant: "secondary" })}>
             Edit
           </Link>
+          {isOwner && !member.is_archived && <DeleteMember id={member.id} name={member.name} />}
         </div>
         {member.phone && (
           <div className="flex gap-2">
@@ -147,7 +158,7 @@ export default async function MemberProfilePage({
         <Card>
           <h2 className="font-semibold">Details</h2>
           <dl className="mt-2 divide-y">
-            <Detail label="Walid ka naam">{member.father_name || "—"}</Detail>
+            <Detail label="Father name">{member.father_name || "—"}</Detail>
             <Detail label="Phone">{member.phone || "—"}</Detail>
             <Detail label="Join date">{formatDate(member.join_date)}</Detail>
             <Detail label="Plan">
@@ -160,18 +171,18 @@ export default async function MemberProfilePage({
         <Card>
           <h2 className="font-semibold">Fee</h2>
           <dl className="mt-2 divide-y">
-            <Detail label="Mahine ki fee">
+            <Detail label="Monthly fee">
               {formatPKR(monthly + (member.has_pt ? ptFee : 0))}
             </Detail>
-            <Detail label="Fee ada hai tak">{formatDate(member.paid_until)}</Detail>
-            <Detail label="Halat">{feeNote}</Detail>
+            <Detail label="Paid until">{formatDate(member.paid_until)}</Detail>
+            <Detail label="Status">{feeNote}</Detail>
           </dl>
         </Card>
 
         <Card>
           <h2 className="font-semibold">Payment history</h2>
           {payments.length === 0 ? (
-            <p className="mt-3 text-sm text-muted-foreground">Abhi koi payment nahi.</p>
+            <p className="mt-3 text-sm text-muted-foreground">No payments yet.</p>
           ) : (
             <ul className="mt-2 divide-y">
               {payments.map((p) => (
@@ -187,7 +198,7 @@ export default async function MemberProfilePage({
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {formatDate(p.paid_at)} · {methodLabel[p.method]}
-                      {p.months_covered > 1 ? ` · ${p.months_covered} mahine` : ""}
+                      {p.months_covered > 1 ? ` · ${p.months_covered} months` : ""}
                     </p>
                   </div>
                   <span
@@ -208,7 +219,7 @@ export default async function MemberProfilePage({
         <Card>
           <h2 className="font-semibold">Recent attendance</h2>
           {attendance.length === 0 ? (
-            <p className="mt-3 text-sm text-muted-foreground">Abhi koi attendance nahi.</p>
+            <p className="mt-3 text-sm text-muted-foreground">No attendance yet.</p>
           ) : (
             <ul className="mt-2 divide-y">
               {attendance.map((a) => (
